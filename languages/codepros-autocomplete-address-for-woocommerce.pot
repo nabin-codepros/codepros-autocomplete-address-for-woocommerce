@@ -1,0 +1,245 @@
+# Copyright (C) 2026 Code Pros
+# This file is distributed under the GPL v2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Address Autocomplete for WooCommerce 1.1.2\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/codepros-autocomplete-address-for-woocommerce\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-04-22T00:00:00+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: codepros-autocomplete-address-for-woocommerce\n"
+
+#. Plugin Name of the plugin
+#: codepros-autocomplete-address-for-woocommerce.php
+msgid "Address Autocomplete for WooCommerce"
+msgstr ""
+
+#. Description of the plugin
+#: codepros-autocomplete-address-for-woocommerce.php
+msgid "Enhance your WooCommerce checkout experience with Google Places address autocomplete functionality."
+msgstr ""
+
+#. Author of the plugin
+#: codepros-autocomplete-address-for-woocommerce.php
+msgid "Code Pros"
+msgstr ""
+
+#. Author URI of the plugin
+#: codepros-autocomplete-address-for-woocommerce.php
+msgid "https://codepros.ai"
+msgstr ""
+
+#: codepros-autocomplete-address-for-woocommerce.php:80
+msgid "Settings"
+msgstr ""
+
+#: codepros-autocomplete-address-for-woocommerce.php:96
+msgid "CodePros Autocomplete Address for Woo requires WooCommerce to be installed and active."
+msgstr ""
+
+#: include/admin/AdminMenu.php:44
+msgid "Autocomplete Address"
+msgstr ""
+
+#: include/admin/AdminMenu.php:102
+msgid "Activating\u2026"
+msgstr ""
+
+#: include/admin/AdminMenu.php:103
+#: include/admin/AdminMenu.php:226
+msgid "Activate License"
+msgstr ""
+
+#: include/admin/AdminMenu.php:104
+msgid "Deactivating\u2026"
+msgstr ""
+
+#: include/admin/AdminMenu.php:105
+#: include/admin/AdminMenu.php:235
+msgid "Deactivate License"
+msgstr ""
+
+#: include/admin/AdminMenu.php:106
+msgid "Are you sure you want to deactivate your license?"
+msgstr ""
+
+#: include/admin/AdminMenu.php:107
+msgid "Request failed. Please try again."
+msgstr ""
+
+#: include/admin/AdminMenu.php:121
+msgid "Autocomplete Address Settings"
+msgstr ""
+
+#: include/admin/AdminMenu.php:123
+msgid "Configure the autocomplete address settings for your WooCommerce store."
+msgstr ""
+
+#: include/admin/AdminMenu.php:127
+msgid "Google API Key"
+msgstr ""
+
+#: include/admin/AdminMenu.php:129
+msgid "Enter your Google Places API key. Get one from Google Cloud Console."
+msgstr ""
+
+#: include/admin/AdminMenu.php:134
+msgid "Enable for billing"
+msgstr ""
+
+#: include/admin/AdminMenu.php:136
+msgid "Enable autocomplete for billing address"
+msgstr ""
+
+#: include/admin/AdminMenu.php:141
+msgid "Enable for shipping"
+msgstr ""
+
+#: include/admin/AdminMenu.php:143
+msgid "Enable autocomplete for shipping address"
+msgstr ""
+
+#: include/admin/AdminMenu.php:154
+msgid "License"
+msgstr ""
+
+#: include/admin/AdminMenu.php:156
+msgid "Enter your license key to enable continued use after the 7-day free trial."
+msgstr ""
+
+#: include/admin/AdminMenu.php:160
+msgid "License Key"
+msgstr ""
+
+#: include/admin/AdminMenu.php:189
+msgid "Trial Active"
+msgstr ""
+
+#: include/admin/AdminMenu.php:190
+msgid "Trial Expired"
+msgstr ""
+
+#: include/admin/AdminMenu.php:191
+msgid "Active"
+msgstr ""
+
+#: include/admin/AdminMenu.php:192
+msgid "Invalid"
+msgstr ""
+
+#: include/admin/AdminMenu.php:193
+msgid "Pending"
+msgstr ""
+
+#: include/admin/AdminMenu.php:211
+msgid "License key saved \u2014 enter a new key to replace it"
+msgstr ""
+
+#: include/admin/AdminMenu.php:211
+msgid "Enter your license key"
+msgstr ""
+
+#: include/admin/LicenseAjax.php:48
+#: include/admin/LicenseAjax.php:153
+#: include/admin/LicenseAjax.php:170
+#: include/LicenseManager.php:119
+msgid "Unauthorized."
+msgstr ""
+
+#: include/admin/LicenseAjax.php:61
+#: include/LicenseManager.php:125
+msgid "Please enter a license key."
+msgstr ""
+
+#. translators: %d: minutes remaining until retry is allowed
+#: include/admin/LicenseAjax.php:102
+#, php-format
+msgid "Too many activation attempts. Please try again in %d minute."
+msgid_plural "Too many activation attempts. Please try again in %d minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: include/admin/LicenseAjax.php:157
+msgid "License deactivated."
+msgstr ""
+
+#: include/admin/LicenseNotices.php:84
+#: include/admin/LicenseNotices.php:109
+#: include/admin/LicenseNotices.php:140
+#: include/admin/LicenseNotices.php:169
+#: include/admin/LicenseNotices.php:195
+msgid "CodePros Autocomplete Address"
+msgstr ""
+
+#: include/admin/LicenseNotices.php:86
+msgid "Welcome back! Your free trial was already used in a previous installation and cannot be restarted. Please activate a license key to re-enable the autocomplete feature."
+msgstr ""
+
+#: include/admin/LicenseNotices.php:89
+#: include/admin/LicenseNotices.php:145
+msgid "Activate a license"
+msgstr ""
+
+#: include/admin/LicenseNotices.php:93
+#: include/admin/LicenseNotices.php:125
+#: include/admin/LicenseNotices.php:149
+msgid "Purchase a license &rarr;"
+msgstr ""
+
+#. translators: %d: number of trial days remaining
+#: include/admin/LicenseNotices.php:114
+#, php-format
+msgid "Your free trial is active. %d day remaining."
+msgid_plural "Your free trial is active. %d days remaining."
+msgstr[0] ""
+msgstr[1] ""
+
+#: include/admin/LicenseNotices.php:142
+msgid "Your free trial has expired. Autocomplete address is disabled."
+msgstr ""
+
+#: include/admin/LicenseNotices.php:171
+msgid "License active. Autocomplete address is enabled."
+msgstr ""
+
+#: include/admin/LicenseNotices.php:197
+msgid "License key saved. Verification is pending \u2014 it will be confirmed during the next scheduled check."
+msgstr ""
+
+#: include/Installer.php:34
+msgid "Address Autocomplete for WooCommerce requires WooCommerce to be installed and active."
+msgstr ""
+
+#: include/Installer.php:35
+#: include/Installer.php:45
+msgid "Plugin Activation Error"
+msgstr ""
+
+#: include/Installer.php:44
+msgid "Address Autocomplete for WooCommerce requires WooCommerce version 5.0 or higher."
+msgstr ""
+
+#: include/LicenseManager.php:133
+msgid "Could not connect to the license server. Please check your internet connection and try again later."
+msgstr ""
+
+#: include/LicenseManager.php:159
+msgid "License activated successfully."
+msgstr ""
+
+#: include/LicenseManager.php:166
+msgid "The license key could not be activated. Please check your key and try again."
+msgstr ""
+
+#: include/LicenseManager.php:223
+msgid "Could not parse response from license server."
+msgstr ""
+
+#: include/LicenseManager.php:261
+msgid "License is no longer valid."
+msgstr ""

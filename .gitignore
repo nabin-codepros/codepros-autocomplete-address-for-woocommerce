@@ -1,0 +1,12 @@
+# SVN checkout for WordPress.org
+.svn/
+
+# macOS
+.DS_Store
+
+# Editor / IDE
+.idea/
+.vscode/
+
+# Logs
+*.log

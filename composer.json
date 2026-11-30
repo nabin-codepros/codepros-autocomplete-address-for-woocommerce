@@ -1,0 +1,15 @@
+{
+  "name": "codepros/codepros-autocomplete-address-for-woocommerce",
+  "autoload": {
+    "psr-4": {
+      "CPAI\\": "include/",
+      "CPAI\\Admin\\": "include/admin"
+    }
+  },
+  "authors": [
+    {
+      "name": "Code Pros",
+      "email": "admin@codepros.ai"
+    }
+  ]
+}
