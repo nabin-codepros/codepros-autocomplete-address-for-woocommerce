@@ -337,12 +337,16 @@ class AdminMenu
     {
         $desc = __('Enable autocomplete for the shipping address.', 'codepros-autocomplete-address-for-woocommerce');
         if (!LicenseManager::is_premium_active()) {
-            $desc .= ' <strong class="cpai-inactive-warning">'
-                . esc_html__('Inactive: ', 'codepros-autocomplete-address-for-woocommerce')
-                . '<a href="' . esc_url(LicenseNotices::PURCHASE_URL) . '" target="_blank" rel="noopener noreferrer">'
+            $link = '<a href="' . esc_url(LicenseNotices::PURCHASE_URL) . '" target="_blank" rel="noopener noreferrer">'
                 . esc_html__('Get Pro', 'codepros-autocomplete-address-for-woocommerce')
-                . '</a>'
-                . esc_html__(' to unlock shipping autocomplete, or activate a license below.', 'codepros-autocomplete-address-for-woocommerce')
+                . '</a>';
+
+            $desc .= ' <strong class="cpai-inactive-warning">'
+                . sprintf(
+                    /* translators: %s: "Get Pro" link to the purchase page. */
+                    esc_html__('Inactive: %s to unlock shipping autocomplete, or activate a license below.', 'codepros-autocomplete-address-for-woocommerce'),
+                    $link
+                )
                 . '</strong>';
         }
 

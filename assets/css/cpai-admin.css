@@ -99,7 +99,6 @@
 
 /* Inline warning flagging the shipping toggle as inactive. */
 .cpai-inactive-warning {
-    /* color: #cc1818; */
     color: #3c434a;
     display: block;
     margin-top: 5px;
