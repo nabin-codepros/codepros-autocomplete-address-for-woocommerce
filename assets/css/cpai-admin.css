@@ -99,24 +99,29 @@
 
 /* Inline warning flagging the shipping toggle as inactive. */
 .cpai-inactive-warning {
-    color: #cc1818;
+    color: #3c434a;
     display: block;
     margin-top: 5px;
 }
 
-/* "Pro" badge in the label cell flagging premium-only rows when no license is active. */
-.cpai-pro-row th.titledesc::after {
-    content: "Pro";
+/* "Get Pro" badge link in the label cell flagging premium-only rows when no
+   license is active. Injected by cpai-license-admin.js. */
+.cpai-pro-row th.titledesc {
+    /* Keep the badge on the same line as the label. */
+    white-space: nowrap;
+}
+
+.cpai-pro-row th.titledesc .cpai-pro-badge {
     display: inline-block;
     padding: 1px 7px;
     margin-left: 6px;
     border-radius: 3px;
-    background: #fad54f;
-    color: #4f4e4e;
+    background: #D6E2FF;
+    color: #3858e9;
     font-size: 10px;
     font-weight: 600;
     line-height: 1.6;
-    text-transform: uppercase;
+    text-decoration: underline;
     letter-spacing: 0.5px;
     vertical-align: middle;
 }

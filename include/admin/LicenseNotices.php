@@ -23,6 +23,14 @@ if (!defined('ABSPATH')) {
 class LicenseNotices
 {
     /**
+     * CodePros purchase page, shared by these notices and the settings tab's
+     * "Get Pro" badge.
+     *
+     * No trailing slash: the store 404s on "/codepros-autocomplete-address-for-woocommerce/".
+     */
+    public const PURCHASE_URL = 'https://store.codepros.ai/codepros-autocomplete-address-for-woocommerce?utm_source=plugin&utm_medium=settings&utm_campaign=shipping-lock';
+
+    /**
      * Constructor.
      */
     public function __construct()
@@ -85,7 +93,7 @@ class LicenseNotices
         if (get_transient($transient_key)) {
             return;
         }
-        ?>
+?>
         <div class="notice notice-success is-dismissible" id="cpai-license-active-notice">
             <p>
                 <strong><?php esc_html_e('Address Autocomplete for WooCommerce', 'codepros-autocomplete-address-for-woocommerce'); ?></strong>
@@ -93,7 +101,7 @@ class LicenseNotices
                 <?php esc_html_e('License active. Billing and shipping autocomplete are enabled.', 'codepros-autocomplete-address-for-woocommerce'); ?>
             </p>
         </div>
-        <?php
+    <?php
         // The dismiss handler lives in cpai-license-admin.js, which is enqueued on
         // this same settings tab (and reuses the localized cpaiLicense nonce).
     }
@@ -106,7 +114,7 @@ class LicenseNotices
      */
     private function notice_grace(): void
     {
-        ?>
+    ?>
         <div class="notice notice-warning">
             <p>
                 <strong><?php esc_html_e('Address Autocomplete for WooCommerce', 'codepros-autocomplete-address-for-woocommerce'); ?></strong>
@@ -114,7 +122,7 @@ class LicenseNotices
                 <?php esc_html_e('Your network license has expired. Shipping-address autocomplete is still active for a short grace period — contact your network administrator to renew before it is paused.', 'codepros-autocomplete-address-for-woocommerce'); ?>
             </p>
         </div>
-        <?php
+    <?php
     }
 
     /**
@@ -124,7 +132,7 @@ class LicenseNotices
      */
     private function notice_expired(bool $network_managed): void
     {
-        ?>
+    ?>
         <div class="notice notice-error">
             <p>
                 <strong><?php esc_html_e('CodePros Autocomplete Address', 'codepros-autocomplete-address-for-woocommerce'); ?></strong>
@@ -133,11 +141,12 @@ class LicenseNotices
                     <?php esc_html_e('Your network license has expired — shipping-address autocomplete is paused. Contact your network administrator, or activate a license for this site below. Billing autocomplete still works.', 'codepros-autocomplete-address-for-woocommerce'); ?>
                 <?php else : ?>
                     <?php esc_html_e('Your license has expired — shipping-address autocomplete is paused. Billing autocomplete still works.', 'codepros-autocomplete-address-for-woocommerce'); ?>
-                    <a href="<?php echo esc_url($this->get_purchase_url()); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Renew your license', 'codepros-autocomplete-address-for-woocommerce'); ?></a>
+                    <a href="<?php echo esc_url($this->get_purchase_url()); ?>" target="_blank"
+                        rel="noopener noreferrer"><?php esc_html_e('Renew your license', 'codepros-autocomplete-address-for-woocommerce'); ?></a>
                 <?php endif; ?>
             </p>
         </div>
-        <?php
+    <?php
     }
 
     /**
@@ -147,20 +156,20 @@ class LicenseNotices
      */
     private function notice_unlicensed(bool $network_managed): void
     {
-        ?>
+    ?>
         <div class="notice notice-warning">
             <p>
-                <strong><?php esc_html_e('Autocomplete Address', 'codepros-autocomplete-address-for-woocommerce'); ?></strong>
-                &mdash;
+                <strong><?php esc_html_e('Autocomplete Address:', 'codepros-autocomplete-address-for-woocommerce'); ?></strong>
                 <?php if ($network_managed) : ?>
                     <?php esc_html_e('Shipping-address autocomplete is a premium feature and is not licensed network-wide. Activate a license for this site below, or ask your network administrator. Billing autocomplete is active and free.', 'codepros-autocomplete-address-for-woocommerce'); ?>
                 <?php else : ?>
                     <?php esc_html_e('Shipping-address autocomplete is a premium feature. Activate your license to enable it. Billing autocomplete is active and free.', 'codepros-autocomplete-address-for-woocommerce'); ?>
-                    <a href="<?php echo esc_url($this->get_purchase_url()); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Get a license', 'codepros-autocomplete-address-for-woocommerce'); ?></a>
+                    <a href="<?php echo esc_url($this->get_purchase_url()); ?>" target="_blank"
+                        rel="noopener noreferrer"><?php esc_html_e('Get a license', 'codepros-autocomplete-address-for-woocommerce'); ?></a>
                 <?php endif; ?>
             </p>
         </div>
-        <?php
+<?php
     }
 
     /**
@@ -170,6 +179,6 @@ class LicenseNotices
      */
     private function get_purchase_url(): string
     {
-        return 'https://store.codepros.ai/codepros-autocomplete-address-for-woocommerce.html';
+        return self::PURCHASE_URL;
     }
 }

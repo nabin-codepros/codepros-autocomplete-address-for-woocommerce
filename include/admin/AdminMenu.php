@@ -167,7 +167,10 @@ class AdminMenu
             'nonce'   => wp_create_nonce('cpai_license_nonce'),
             'scope'   => $scope,
             'status'  => $is_network ? LicenseManager::get_status(Settings::SCOPE_NETWORK) : LicenseManager::get_status(),
+            // Target of the "Get Pro" badge on premium-only rows (.cpai-pro-row).
+            'purchaseUrl' => esc_url_raw(LicenseNotices::PURCHASE_URL),
             'i18n'    => [
+                'get_pro'            => __('Get PRO', 'codepros-autocomplete-address-for-woocommerce'),
                 'activating'         => __('Activating…', 'codepros-autocomplete-address-for-woocommerce'),
                 'activate'           => __('Activate License', 'codepros-autocomplete-address-for-woocommerce'),
                 'deactivating'       => __('Deactivating…', 'codepros-autocomplete-address-for-woocommerce'),
@@ -243,7 +246,7 @@ class AdminMenu
                 'name' => __('License Key', 'codepros-autocomplete-address-for-woocommerce'),
                 'type' => 'cpai_license_field',
                 'desc' => '',
-                
+
                 'id'   => 'cpai_license_key',
                 'class' => 'cpai-field-wide',
             ),
@@ -273,8 +276,10 @@ class AdminMenu
         $has_network_default = (string) Settings::get_scoped('cpai_autocomplete_api_key', Settings::SCOPE_NETWORK, '') !== '';
 
         if ($has_network_default) {
-            return __('Override the network default Google Places API key for this site. Leave blank to use the network default.', 
-            'codepros-autocomplete-address-for-woocommerce');
+            return __(
+                'Override the network default Google Places API key for this site. Leave blank to use the network default.',
+                'codepros-autocomplete-address-for-woocommerce'
+            );
         }
 
         return __('Enter your Google Places API key, or set a network default in Network Admin → Settings. Get one from Google Cloud Console.', 'codepros-autocomplete-address-for-woocommerce');
@@ -297,32 +302,29 @@ class AdminMenu
     {
         $option_value = \WC_Admin_Settings::get_option($value['id'], $value['default'] ?? '');
         $description  = \WC_Admin_Settings::get_field_description($value);
-        ?>
+?>
         <tr valign="top">
             <th scope="row" class="titledesc">
                 <label for="<?php echo esc_attr($value['id']); ?>">
                     <?php echo esc_html($value['name']); ?>
                 </label>
-                <?php echo $description['tooltip_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php echo $description['tooltip_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped 
+                ?>
             </th>
             <td class="forminp">
                 <span class="cpai-api-key-control">
-                    <input
-                        name="<?php echo esc_attr($value['id']); ?>"
-                        id="<?php echo esc_attr($value['id']); ?>"
-                        type="text"
-                        value="<?php echo esc_attr($option_value); ?>"
-                        class="<?php echo esc_attr($value['class'] ?? ''); ?>"
-                    />
+                    <input name="<?php echo esc_attr($value['id']); ?>" id="<?php echo esc_attr($value['id']); ?>" type="text"
+                        value="<?php echo esc_attr($option_value); ?>" class="<?php echo esc_attr($value['class'] ?? ''); ?>" />
                     <button type="button" id="cpai-verify-api-key-btn" class="button">
                         <?php esc_html_e('Verify', 'codepros-autocomplete-address-for-woocommerce'); ?>
                     </button>
                 </span>
                 <span id="cpai-verify-api-key-message" class="cpai-verify-message"></span>
-                <?php echo $description['description']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php echo $description['description']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped 
+                ?>
             </td>
         </tr>
-        <?php
+    <?php
     }
 
     /**
@@ -334,10 +336,17 @@ class AdminMenu
     private function shipping_field_desc(): string
     {
         $desc = __('Enable autocomplete for the shipping address.', 'codepros-autocomplete-address-for-woocommerce');
-
         if (!LicenseManager::is_premium_active()) {
+            $link = '<a href="' . esc_url(LicenseNotices::PURCHASE_URL) . '" target="_blank" rel="noopener noreferrer">'
+                . esc_html__('Get Pro', 'codepros-autocomplete-address-for-woocommerce')
+                . '</a>';
+
             $desc .= ' <strong class="cpai-inactive-warning">'
-                . esc_html__('Inactive — activate a license below to enable shipping autocomplete.', 'codepros-autocomplete-address-for-woocommerce')
+                . sprintf(
+                    /* translators: %s: "Get Pro" link to the purchase page. */
+                    esc_html__('Inactive: %s to unlock shipping autocomplete, or activate a license below.', 'codepros-autocomplete-address-for-woocommerce'),
+                    $link
+                )
                 . '</strong>';
         }
 
@@ -357,7 +366,7 @@ class AdminMenu
         // inherited from the network default and managed in Network Admin.
         $network_managed = LicenseManager::is_using_network_license();
 
-        ?>
+    ?>
         <tr valign="top">
             <th scope="row" class="titledesc">
                 <label for="<?php echo esc_attr($value['id']); ?>">
@@ -368,7 +377,7 @@ class AdminMenu
                 <?php self::render_license_controls($value['id'], LicenseManager::get_status(), LicenseManager::get_license_key() !== '', $network_managed); ?>
             </td>
         </tr>
-        <?php
+    <?php
     }
 
     /**
@@ -401,15 +410,11 @@ class AdminMenu
         $is_licensed   = ($status === LicenseManager::STATUS_LICENSED);
         $show_override = $network_managed;
         $mask          = $has_license && !$network_managed;
-        ?>
+    ?>
         <span class="cpai-license-control">
-            <input
-                type="<?php echo $mask ? 'password' : 'text'; ?>"
-                id="cpai_license_key"
-                name="<?php echo esc_attr($field_id); ?>"
-                value="<?php echo esc_attr($mask ? str_repeat('•', 16) : ''); ?>"
-                placeholder="<?php echo $mask ? esc_attr__('License key saved — enter a new key to replace it', 'codepros-autocomplete-address-for-woocommerce') : esc_attr__('Enter your license key', 'codepros-autocomplete-address-for-woocommerce'); ?>"
-            />
+            <input type="<?php echo $mask ? 'password' : 'text'; ?>" id="cpai_license_key"
+                name="<?php echo esc_attr($field_id); ?>" value="<?php echo esc_attr($mask ? str_repeat('•', 16) : ''); ?>"
+                placeholder="<?php echo $mask ? esc_attr__('License key saved — enter a new key to replace it', 'codepros-autocomplete-address-for-woocommerce') : esc_attr__('Enter your license key', 'codepros-autocomplete-address-for-woocommerce'); ?>" />
             <?php if ($show_override || !$is_licensed) : ?>
                 <button type="button" id="cpai-activate-license-btn" class="button button-primary">
                     <?php $show_override
@@ -434,6 +439,6 @@ class AdminMenu
         <?php endif; ?>
 
         <span id="cpai-license-message" class="cpai-license-message"></span>
-        <?php
+<?php
     }
 }
