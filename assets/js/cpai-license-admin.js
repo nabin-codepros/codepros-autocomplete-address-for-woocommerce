@@ -4,6 +4,21 @@ jQuery(function ($) {
 
     var $msg = $('#cpai-license-message');
 
+    // "Get Pro" badge on premium-only rows. Rendered here rather than via CSS
+    // ::after because pseudo-elements cannot be links, and WooCommerce escapes
+    // the checkbox title so the anchor cannot come from PHP either.
+    if (cpaiLicense.purchaseUrl) {
+        $('.cpai-pro-row th.titledesc').append(
+            $('<a>', {
+                'class': 'cpai-pro-badge',
+                href:    cpaiLicense.purchaseUrl,
+                target:  '_blank',
+                rel:     'noopener noreferrer',
+                text:    cpaiLicense.i18n.get_pro
+            })
+        );
+    }
+
     function showMessage(text, isError) {
         $msg.text(text).css('color', isError ? '#cc1818' : '#2e7d32');
     }
