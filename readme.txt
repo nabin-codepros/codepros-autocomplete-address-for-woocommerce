@@ -3,7 +3,7 @@ Contributors: codeprosai
 Tags:  woocommerce, address autocomplete, checkout, google places, autofill
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 Requires PHP: 7.4
 WC requires at least: 5.0
 WC tested up to: 11.0.1
@@ -26,7 +26,7 @@ Built for real stores. Works with both the classic WooCommerce checkout and the 
 
 **Pro unlocks shipping address autocomplete** — so customers shipping to a different address get the same one-tap autofill. Pro also adds priority support, and the Agency plan adds unlimited sites and WordPress Multisite support.
 
-See plans on the [CodePros pricing page](https://store.codepros.ai/codepros-autocomplete-address-for-woocommerce.html).
+See plans on the [CodePros pricing page](https://store.codepros.ai/codepros-autocomplete-address-for-woocommerce).
 
 #### Why store owners use it
 
@@ -123,7 +123,7 @@ No. Scripts load only on the checkout page, in the footer, and only when an API 
 Google Places uses usage-based pricing. See the [Google Places API pricing page](https://developers.google.com/maps/documentation/places/web-service/pricing). Google provides free credits for new accounts, which may be enough for small to medium stores.
 
 = How do I upgrade to Pro? =
-Get a license from the [CodePros pricing page](https://store.codepros.ai/codepros-autocomplete-address-for-woocommerce.html), then go to WooCommerce > Settings > Autocomplete Address, enter your key in the License Key field, and click "Activate". Shipping autocomplete unlocks once the key is verified.
+Get a license from the [CodePros pricing page](https://store.codepros.ai/codepros-autocomplete-address-for-woocommerce), then go to WooCommerce > Settings > Autocomplete Address, enter your key in the License Key field, and click "Activate". Shipping autocomplete unlocks once the key is verified.
 
 = Do I need Pro to run on multiple sites? =
 The free billing autocomplete can be used on any site. Pro licenses are per the plan you choose — single site, five sites, or the Agency plan for unlimited sites and WordPress Multisite. See the pricing page for details.
@@ -138,6 +138,10 @@ Yes. License keys are encrypted with authenticated AES-256-GCM before storage, s
 4. Admin notice showing a Google Maps API key authentication failure
 
 == Changelog ==
+
+= 1.2.3 =
+* New: "Get Pro" link on premium-only settings and in the inactive shipping autocomplete warning
+* Improved: Clearer license notices and updated pricing page links
 
 = 1.2.2 =
 * Fixed: Address line 1 (block and classic checkout) was filled with the full formatted address (street, city, state, ZIP) instead of just the street, causing city/state/ZIP to appear twice on orders and shipping labels
