@@ -7,7 +7,7 @@
  * Contributors: codeprosai
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Version: 1.2.3
+ * Version: 1.2.4
  * Requires at least: 6.6
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -23,7 +23,7 @@ if (!defined('ABSPATH')) {
 /**
  * Required minimums and constants
  */
-define('CPAI_AUTOCOMPLETE_ADDRESS_WOO_VERSION', '1.2.3');
+define('CPAI_AUTOCOMPLETE_ADDRESS_WOO_VERSION', '1.2.4');
 define('CPAI_AUTOCOMPLETE_ADDRESS_WOO_MAIN_FILE', __FILE__);
 define('CPAI_AUTOCOMPLETE_ADDRESS_WOO_ABSPATH', __DIR__ . '/');
 define('CPAI_AUTOCOMPLETE_ADDRESS_WOO_PLUGIN_URL', untrailingslashit(plugins_url('', __FILE__)));

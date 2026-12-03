@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Review prompt: asks admins to review the plugin on WordPress.org.
+ *
+ * @since   1.2.4
+ * @package CPAI_Autocomplete_Address_WooCommerce
+ */
+
 namespace CPAI;
 
 if (!defined('ABSPATH')) {

@@ -3,7 +3,7 @@ Contributors: codeprosai
 Tags:  woocommerce, address autocomplete, checkout, google places, autofill
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 1.2.3
+Stable tag: 1.2.4
 Requires PHP: 7.4
 WC requires at least: 5.0
 WC tested up to: 11.0.1
@@ -138,6 +138,9 @@ Yes. License keys are encrypted with authenticated AES-256-GCM before storage, s
 4. Admin notice showing a Google Maps API key authentication failure
 
 == Changelog ==
+
+= 1.2.4 =
+* New: An optional, dismissible request to review the plugin on WordPress.org, shown on WooCommerce admin screens only after the plugin has been set up and active for at least 7 days
 
 = 1.2.3 =
 * New: "Get Pro" link on premium-only settings and in the inactive shipping autocomplete warning

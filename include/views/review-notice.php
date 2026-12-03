@@ -8,6 +8,7 @@
  * @var array $config Plugin config (PluginConfig::get()).
  * @var array $urls   Action URLs: reviewed, later, dismissed.
  *
+ * @since   1.2.4
  * @package CPAI_Autocomplete_Address_WooCommerce
  */
 
