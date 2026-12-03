@@ -104,16 +104,38 @@ class AutocompleteAddress
                 wp_add_inline_style('cpai-placeholder-fix', $placeholder_hide_css);
             }
 
+            // Suggestion dropdown for Places API (New), styled like Google's
+            // legacy dropdown, with the required "Google Maps" attribution.
+            wp_enqueue_style(
+                'cpai-places',
+                esc_url(CPAI_AUTOCOMPLETE_ADDRESS_WOO_PLUGIN_URL . '/assets/css/cpai-places.css'),
+                array(),
+                CPAI_AUTOCOMPLETE_ADDRESS_WOO_VERSION
+            );
+
+            // Shared autocomplete logic (Places API (New) with automatic
+            // fallback to the legacy widget), used by both checkout scripts.
+            // It has no dependencies and only touches `google` from the Maps
+            // callback, so it is loaded before the Maps API.
+            wp_enqueue_script(
+                'cpai-places-core',
+                esc_url(CPAI_AUTOCOMPLETE_ADDRESS_WOO_PLUGIN_URL . '/assets/js/cpai-places-core.js'),
+                array(),
+                CPAI_AUTOCOMPLETE_ADDRESS_WOO_VERSION,
+                true
+            );
+
             // Note: API key is exposed in frontend URL as required by Google Places API.
             // This is expected behavior and documented in Google's API documentation.
             // build Google Places API URL.
             $google_places_url = 'https://maps.googleapis.com/maps/api/js?key=' . \urlencode($api_key) . '&libraries=places&loading=async&callback=cpaiGoogleMapsInit';
 
-            // enqueue Google Places API script.
+            // enqueue Google Places API script. Depends on the core script
+            // only to guarantee it is printed first.
             wp_enqueue_script(
                 'cpai-google-places-api',
                 esc_url_raw($google_places_url),
-                array(),
+                array('cpai-places-core'),
                 null,
                 true
             );
@@ -133,7 +155,7 @@ class AutocompleteAddress
                 wp_enqueue_script(
                     'cpai-google-place-init',
                     esc_url(CPAI_AUTOCOMPLETE_ADDRESS_WOO_PLUGIN_URL . '/assets/js/cpai-places-blocks.js'),
-                    array('cpai-google-places-api'), // No jQuery required for blocks
+                    array('cpai-places-core', 'cpai-google-places-api'), // No jQuery required for blocks
                     CPAI_AUTOCOMPLETE_ADDRESS_WOO_VERSION,
                     true
                 );
@@ -141,7 +163,7 @@ class AutocompleteAddress
                 wp_enqueue_script(
                     'cpai-google-place-init',
                     esc_url(CPAI_AUTOCOMPLETE_ADDRESS_WOO_PLUGIN_URL . '/assets/js/cpai-places-init.js'),
-                    array('jquery', 'cpai-google-places-api'),
+                    array('jquery', 'cpai-places-core', 'cpai-google-places-api'),
                     CPAI_AUTOCOMPLETE_ADDRESS_WOO_VERSION,
                     true
                 );
@@ -172,6 +194,9 @@ class AutocompleteAddress
                     'enable_for_shipping'        => $enable_for_shipping,
                     'specific_allowed_countries' => array_map('sanitize_text_field', $allowed_countries),
                     'debug_mode'                 => $debug_mode,
+                    // Ties the remembered legacy-only mode (sessionStorage) to
+                    // this key, so changing the key resets the detection.
+                    'key_fingerprint'            => substr(md5($api_key), 0, 8),
                 )
             );
         }

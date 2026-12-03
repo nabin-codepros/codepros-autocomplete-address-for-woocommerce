@@ -7,6 +7,10 @@ window.cpaiGoogleMapsInit = function () {
   if (typeof jQuery === "undefined") {
     return;
   }
+  // Shared autocomplete logic (cpai-places-core.js).
+  if (typeof window.CPAI_Places === "undefined") {
+    return;
+  }
 
   jQuery(function ($) {
     const resetBillingFields = () => {
@@ -34,89 +38,47 @@ window.cpaiGoogleMapsInit = function () {
         $("#" + id).val("");
       });
     };
-    const getComponent = (place, type) => {
-      const comp = place.address_components.find((c) => c.types.includes(type));
-      return comp ? comp.short_name : "";
+
+    // Fill the checkout fields from a selected address
+    // ({ address_1, city, state, postcode }, short names).
+    const fillFields = (type, address) => {
+      $("#" + type + "_address_1").val(address.address_1);
+      $("#" + type + "_city").val(address.city);
+      $("#" + type + "_postcode").val(address.postcode);
+      $("#" + type + "_state").val(address.state).trigger("change");
     };
+
+    // Attach autocomplete to the address_1 field, or update the country
+    // restriction if it is already attached.
     const initAutocomplete = (
-      address_id,
+      type,
       country = cpai_autocomplete_address.specific_allowed_countries
     ) => {
-      const options = {
-        fields: ["address_components", "geometry", "formatted_address"],
-        types: ["address"],
-      };
-
-      // Only add componentRestrictions if countries array is not empty
-      if (country && country.length > 0) {
-        options.componentRestrictions = { country: country };
+      const address_id = document.getElementById(type + "_address_1");
+      if (!address_id) {
+        return;
       }
 
-      // Google's autocomplete dropdown replaces the need for WooCommerce's
+      // The suggestion dropdown replaces the need for WooCommerce's
       // default "House number and street name" placeholder.
       address_id.removeAttribute("placeholder");
 
-      return new google.maps.places.Autocomplete(address_id, options);
-    };
-    const autocompleteListener = (
-      autocomplete,
-      address_id,
-      city_id,
-      postcode_id,
-      state_id,
-    ) => {
-      autocomplete.addListener("place_changed", function () {
-        let place = autocomplete.getPlace();
-        if (place.address_components) {
-          const street = (
-            getComponent(place, "street_number") +
-            " " +
-            getComponent(place, "route")
-          ).trim();
-          const city =
-            getComponent(place, "locality") ||
-            getComponent(place, "administrative_area_level_2");
-          const state = getComponent(place, "administrative_area_level_1");
-          const postal_code = getComponent(place, "postal_code");
-          $(address_id).val(street);
-          $(city_id).val(city);
-          $(postcode_id).val(postal_code);
-          $(state_id).val(state).trigger("change");
-        }
+      window.CPAI_Places.attach(address_id, {
+        countries: country,
+        onSelect: (address) => fillFields(type, address),
       });
     };
 
     const initBillingAutocomplete = (
       country = cpai_autocomplete_address.specific_allowed_countries
     ) => {
-      let billing_autocomplete = document.getElementById("billing_address_1");
-      if (billing_autocomplete) {
-        let autocomplete = initAutocomplete(billing_autocomplete, country);
-        autocompleteListener(
-          autocomplete,
-          "#billing_address_1",
-          "#billing_city",
-          "#billing_postcode",
-          "#billing_state"
-        );
-      }
+      initAutocomplete("billing", country);
     };
 
     const initShippingAutocomplete = (
       country = cpai_autocomplete_address.specific_allowed_countries
     ) => {
-      let shipping_autocomplete = document.getElementById("shipping_address_1");
-      if (shipping_autocomplete) {
-        let autocomplete = initAutocomplete(shipping_autocomplete, country);
-        autocompleteListener(
-          autocomplete,
-          "#shipping_address_1",
-          "#shipping_city",
-          "#shipping_postcode",
-          "#shipping_state",
-          "#shipping_country"
-        );
-      }
+      initAutocomplete("shipping", country);
     };
 
     if (cpai_autocomplete_address.enable_for_billing) {
