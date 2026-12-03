@@ -114,11 +114,21 @@ class ReviewPrompt
      * PER-PLUGIN: value check.
      * Is the plugin set up and running? Settings-based for now. In the shared
      * core this becomes something like Core::hasEvent('autocomplete_fired', N).
+     *
+     * Requires a non-empty API key that Google has not rejected, plus billing
+     * autocomplete on, or shipping autocomplete on with an active license.
      */
     private function has_value_signal(): bool
     {
-        return get_option('cpai_autocomplete_enable_for_billing', 'no') === 'yes'
-            && Settings::get_api_key() !== '';
+        if (Settings::get_api_key() === '' || get_option(MapsHealth::FLAG_OPTION)) {
+            return false;
+        }
+
+        $billing  = get_option('cpai_autocomplete_enable_for_billing', 'no') === 'yes';
+        $shipping = get_option('cpai_autocomplete_enable_for_shipping', 'no') === 'yes'
+            && LicenseManager::is_premium_active();
+
+        return $billing || $shipping;
     }
 
     /**
@@ -137,13 +147,6 @@ class ReviewPrompt
 
     public function maybe_render(): void
     {
-        if (
-            !current_user_can($this->config['review']['capability'])
-            || !$this->is_allowed_screen()
-            || !$this->is_eligible()
-        ) {
-            return;
-        }
         if (!$this->should_show()) {
             return;
         }
