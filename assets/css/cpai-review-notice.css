@@ -1,0 +1,82 @@
+#wpbody-content .notice.cpai-review-notice {
+        padding: 12px 40px 12px 12px;
+        margin-bottom: 28px;
+    }
+
+    .notice.cpai-review-notice {
+        border-left-color: #2271b1;
+    }
+
+    .cpai-review-notice__inner {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .cpai-review-notice__icon img {
+        display: block;
+        width: 64px;
+        height: 64px;
+        border-radius: 8px;
+    }
+
+    .cpai-review-notice__icon .dashicons {
+        width: 64px;
+        height: 64px;
+        font-size: 44px;
+        line-height: 64px;
+        text-align: center;
+        color: #2271b1;
+        background: #f0f6fc;
+        border-radius: 8px;
+    }
+
+    .notice.cpai-review-notice p {
+        margin: 0;
+        padding: 0;
+    }
+
+    .notice.cpai-review-notice .cpai-review-notice__title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #1d2327;
+    }
+
+    .notice.cpai-review-notice .cpai-review-notice__text {
+        margin-top: 4px;
+        color: #50575e;
+    }
+
+    .notice.cpai-review-notice a.cpai-review-notice__stars {
+        display: inline-block;
+        margin-top: 6px;
+        font-size: 16px;
+        letter-spacing: 2px;
+        color: #f0b849;
+        text-decoration: none;
+    }
+
+    .notice.cpai-review-notice a.cpai-review-notice__stars:hover,
+    .notice.cpai-review-notice a.cpai-review-notice__stars:focus {
+        color: #dba617;
+    }
+
+    .notice.cpai-review-notice .cpai-review-notice__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        margin-top: 12px;
+    }
+
+    .cpai-review-notice__actions .cpai-review-notice__dismiss:hover,
+    .cpai-review-notice__actions .cpai-review-notice__dismiss:focus {
+        color: #2271b1;
+        text-decoration: underline;
+    }
+
+    @media (max-width: 600px) {
+        .cpai-review-notice__icon {
+            display: none;
+        }
+    }

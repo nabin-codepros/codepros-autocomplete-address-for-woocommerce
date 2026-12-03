@@ -59,6 +59,7 @@ class BaseController
             AdminMenu::class,
             LicenseNotices::class,
             LicenseAjax::class,
+            ReviewPrompt::class,
         ];
 
         // The network defaults page only exists on multisite.
