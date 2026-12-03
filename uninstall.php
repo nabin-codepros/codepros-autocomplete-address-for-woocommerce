@@ -71,6 +71,7 @@ function cpai_autocomplete_address_woo_site_options(): array
         'cpai_license_key_instance_id',
         'cpai_enc_key',
         'cpai_gmaps_auth_failure',
+        'cpai_review_state',
     ];
 }
 
