@@ -1,3 +1,8 @@
+/**
+ * Review prompt notice.
+ *
+ * @since 1.2.4
+ */
 #wpbody-content .notice.cpai-review-notice {
         padding: 12px 40px 12px 12px;
         margin-bottom: 28px;

@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Plugin-specific config shared by reusable admin components.
+ *
+ * @since   1.2.4
+ * @package CPAI_Autocomplete_Address_WooCommerce
+ */
+
 namespace CPAI;
 
 if (!defined('ABSPATH')) {

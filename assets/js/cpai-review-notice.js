@@ -4,6 +4,8 @@
  * - "Leave a review" button and stars: hide the notice in this tab
  *   (the new tab records the choice and opens WordPress.org).
  * - "X": WordPress hides the notice; also record it as a permanent dismiss.
+ *
+ * @since 1.2.4
  */
 (function () {
     'use strict';
