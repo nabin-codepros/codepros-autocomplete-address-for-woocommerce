@@ -90,7 +90,7 @@ echo "==> svn add / svn rm"
 # it matches svn's global-ignores.
 svn add --force --no-ignore --quiet "$SVN_DIR/trunk"
 
-svn status "$SVN_DIR/trunk" | grep '^!' | cut -c9- | while IFS= read -r missing; do
+svn status "$SVN_DIR/trunk" | { grep '^!' || true; } | cut -c9- | while IFS= read -r missing; do
     # A trailing @ stops SVN from reading an @ in the name as a peg revision.
     svn rm --force --quiet "$missing@"
 done
