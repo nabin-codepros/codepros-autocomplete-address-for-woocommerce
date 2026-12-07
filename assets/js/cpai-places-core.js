@@ -25,7 +25,7 @@
  *   controller.destroy()
  *   getMode() → 'unknown' | 'new' | 'legacy'
  *
- * @since 1.2.4
+ * @since 1.2.5
  */
 (function (window, document) {
     'use strict';

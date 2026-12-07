@@ -4,6 +4,8 @@
  *
  * The container is appended to <body> and positioned under the input by
  * cpai-places-core.js.
+ *
+ * @since 1.2.5
  */
 .cpai-pac-container {
     position: absolute;

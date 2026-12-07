@@ -11,8 +11,13 @@ jQuery(function ($) {
     $(document).on('click', '#cpai-verify-api-key-btn', function (e) {
         e.preventDefault();
 
-        var $btn = $(this);
-        var key  = $('#cpai_autocomplete_api_key').val();
+        var $btn   = $(this);
+        var $input = $('#cpai_autocomplete_api_key');
+        var key    = $input.val();
+        // The field shows the saved key masked. While it still holds exactly
+        // that masked value, ask the server to verify the saved key instead
+        // of sending the masked text.
+        var masked = $input.attr('data-cpai-masked') || '';
 
         $msg.text('');
 
@@ -21,14 +26,21 @@ jQuery(function ($) {
             return;
         }
 
+        var data = {
+            action: 'cpai_verify_api_key',
+            scope:  cpaiApiKeyVerify.scope,
+            nonce:  cpaiApiKeyVerify.nonce
+        };
+
+        if (masked && key === masked) {
+            data.use_saved = 1;
+        } else {
+            data.api_key = key;
+        }
+
         $btn.prop('disabled', true).text(cpaiApiKeyVerify.i18n.verifying);
 
-        $.post(cpaiApiKeyVerify.ajaxurl, {
-            action:  'cpai_verify_api_key',
-            api_key: key,
-            scope:   cpaiApiKeyVerify.scope,
-            nonce:   cpaiApiKeyVerify.nonce
-        })
+        $.post(cpaiApiKeyVerify.ajaxurl, data)
         .done(function (res) {
             showMessage(res.data.message, !res.success);
         })

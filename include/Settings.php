@@ -28,6 +28,13 @@ class Settings
     const SCOPE_NETWORK = 'network';
 
     /**
+     * Outcomes of resolve_submitted_api_key().
+     */
+    const API_KEY_KEEP    = 'keep';
+    const API_KEY_SAVE    = 'save';
+    const API_KEY_INVALID = 'invalid';
+
+    /**
      * Hybrid read of the Google API key.
      *
      * @return string
@@ -35,6 +42,70 @@ class Settings
     public static function get_api_key(): string
     {
         return (string) self::get_hybrid('cpai_autocomplete_api_key', '');
+    }
+
+    /**
+     * Masked form of an API key, for the admin key fields.
+     *
+     * The first 4 and last 3 characters stay visible with '*' in between
+     * (e.g. AIza****…****hks), so an admin can tell which key is saved. Keys
+     * shorter than 8 characters are masked completely. The full key is never
+     * printed in admin HTML; only this masked form is.
+     *
+     * @since 1.2.5
+     *
+     * @param  string $key Saved API key.
+     * @return string Masked key, or '' when no key is saved.
+     */
+    public static function mask_api_key(string $key): string
+    {
+        $length = strlen($key);
+
+        if ($length === 0) {
+            return '';
+        }
+
+        if ($length < 8) {
+            return str_repeat('*', $length);
+        }
+
+        return substr($key, 0, 4) . str_repeat('*', $length - 7) . substr($key, -3);
+    }
+
+    /**
+     * Decide what to do with a submitted API key field value.
+     *
+     * - Empty                        → save '' (removes the key on a single
+     *                                  site; on a subsite, falls back to the
+     *                                  network default).
+     * - Exactly the masked saved key → keep the saved key unchanged.
+     * - Contains '*' otherwise       → invalid (a half-edited mask); nothing
+     *                                  is saved.
+     * - Anything else                → save it as the new key.
+     *
+     * @since 1.2.5
+     *
+     * @param  string $submitted Submitted field value, already sanitized.
+     * @param  string $saved     Key currently saved in the same scope.
+     * @return array{action: string, value: string}
+     *         `action` is one of the API_KEY_* constants; `value` is the key
+     *         to save when the action is API_KEY_SAVE.
+     */
+    public static function resolve_submitted_api_key(string $submitted, string $saved): array
+    {
+        if ($submitted === '') {
+            return ['action' => self::API_KEY_SAVE, 'value' => ''];
+        }
+
+        if ($saved !== '' && hash_equals(self::mask_api_key($saved), $submitted)) {
+            return ['action' => self::API_KEY_KEEP, 'value' => $saved];
+        }
+
+        if (strpos($submitted, '*') !== false) {
+            return ['action' => self::API_KEY_INVALID, 'value' => ''];
+        }
+
+        return ['action' => self::API_KEY_SAVE, 'value' => $submitted];
     }
 
     /**

@@ -404,29 +404,32 @@ JS;
      * the admin "Verify" button so all three judge a key the same way.
      *
      * @param  string $api_key Key to test.
-     * @return array{result: string, api: string, message: string}
+     * @return array{result: string, api: string, message: string, permission: bool}
      *         `api` is 'new' or 'legacy' when the key passes, '' otherwise.
      *         `message` is Google's error message on reject, if any.
+     *         `permission` is true on reject when the Places API (New) error
+     *         was a permission error (HTTP 403 or "does not have permission").
      */
     private static function check_key(string $api_key): array
     {
         $new = self::check_places_new($api_key);
 
         if ($new['result'] === self::RESULT_PASS) {
-            return ['result' => self::RESULT_PASS, 'api' => 'new', 'message' => ''];
+            return ['result' => self::RESULT_PASS, 'api' => 'new', 'message' => '', 'permission' => false];
         }
 
         $legacy = self::check_places_legacy($api_key);
 
         if ($legacy['result'] === self::RESULT_PASS) {
-            return ['result' => self::RESULT_PASS, 'api' => 'legacy', 'message' => ''];
+            return ['result' => self::RESULT_PASS, 'api' => 'legacy', 'message' => '', 'permission' => false];
         }
 
         if ($new['result'] === self::RESULT_REJECT && $legacy['result'] === self::RESULT_REJECT) {
             return [
-                'result'  => self::RESULT_REJECT,
-                'api'     => '',
-                'message' => $new['message'] !== '' ? $new['message'] : $legacy['message'],
+                'result'     => self::RESULT_REJECT,
+                'api'        => '',
+                'message'    => $new['message'] !== '' ? $new['message'] : $legacy['message'],
+                'permission' => $new['code'] === 403 || stripos($new['message'], 'does not have permission') !== false,
             ];
         }
 
@@ -440,7 +443,7 @@ JS;
             ));
         }
 
-        return ['result' => self::RESULT_INCONCLUSIVE, 'api' => '', 'message' => ''];
+        return ['result' => self::RESULT_INCONCLUSIVE, 'api' => '', 'message' => '', 'permission' => false];
     }
 
     /**
@@ -457,7 +460,8 @@ JS;
      *   anything else              → inconclusive.
      *
      * @param  string $api_key Key to test.
-     * @return array{result: string, message: string}
+     * @return array{result: string, message: string, code: int}
+     *         `code` is the HTTP status, or 0 on a network error.
      */
     private static function check_places_new(string $api_key): array
     {
@@ -472,7 +476,7 @@ JS;
         ]);
 
         if (is_wp_error($response)) {
-            return ['result' => self::RESULT_INCONCLUSIVE, 'message' => $response->get_error_message()];
+            return ['result' => self::RESULT_INCONCLUSIVE, 'message' => $response->get_error_message(), 'code' => 0];
         }
 
         $code    = (int) wp_remote_retrieve_response_code($response);
@@ -481,20 +485,21 @@ JS;
         $message = isset($error['message']) ? sanitize_text_field((string) $error['message']) : '';
 
         if ($code === 200) {
-            return ['result' => self::RESULT_PASS, 'message' => ''];
+            return ['result' => self::RESULT_PASS, 'message' => '', 'code' => $code];
         }
 
         if ($code === 401 || $code === 403) {
-            return ['result' => self::RESULT_REJECT, 'message' => $message];
+            return ['result' => self::RESULT_REJECT, 'message' => $message, 'code' => $code];
         }
 
         if ($code === 400 && self::is_invalid_key_error($error, $message)) {
-            return ['result' => self::RESULT_REJECT, 'message' => $message];
+            return ['result' => self::RESULT_REJECT, 'message' => $message, 'code' => $code];
         }
 
         return [
             'result'  => self::RESULT_INCONCLUSIVE,
             'message' => $message !== '' ? $message : sprintf('HTTP %d', $code),
+            'code'    => $code,
         ];
     }
 
@@ -635,12 +640,28 @@ JS;
      */
     private static function cap_for_verify_request(): string
     {
+        return self::verify_request_scope() === Settings::SCOPE_NETWORK
+            ? 'manage_network_options'
+            : 'manage_woocommerce';
+    }
+
+    /**
+     * Scope of the current "Verify" request: Settings::SCOPE_NETWORK on the
+     * Network Admin page of a multisite install, Settings::SCOPE_SITE
+     * otherwise.
+     *
+     * @since 1.2.5
+     *
+     * @return string
+     */
+    private static function verify_request_scope(): string
+    {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by caller.
         $requested = isset($_POST['scope']) ? sanitize_key(wp_unslash($_POST['scope'])) : Settings::SCOPE_SITE;
 
         return ($requested === Settings::SCOPE_NETWORK && is_multisite())
-            ? 'manage_network_options'
-            : 'manage_woocommerce';
+            ? Settings::SCOPE_NETWORK
+            : Settings::SCOPE_SITE;
     }
 
     /**
@@ -648,9 +669,13 @@ JS;
      *
      * Tests the key currently typed into the field — not necessarily the
      * saved option — so an admin can confirm a new key works before hitting
-     * "Save changes". Judges the key with the same request the daily check
-     * and the reactive frontend detector use, so the verdict shown here
-     * matches what customers would actually experience at checkout.
+     * "Save changes". The field shows the saved key masked; while it is
+     * untouched the script sends `use_saved` instead of the masked text, and
+     * the saved key for the request's scope is tested here on the server.
+     *
+     * Judges the key with the same request the daily check and the reactive
+     * frontend detector use, so the verdict shown here matches what customers
+     * would actually experience at checkout.
      *
      * @return void
      */
@@ -662,7 +687,16 @@ JS;
             wp_send_json_error(['message' => __('Unauthorized.', 'codepros-autocomplete-address-for-woocommerce')]);
         }
 
-        $api_key = isset($_POST['api_key']) ? sanitize_text_field(wp_unslash($_POST['api_key'])) : '';
+        if (!empty($_POST['use_saved'])) {
+            $api_key = (string) Settings::get_scoped('cpai_autocomplete_api_key', self::verify_request_scope(), '');
+        } else {
+            $api_key = isset($_POST['api_key']) ? sanitize_text_field(wp_unslash($_POST['api_key'])) : '';
+
+            // A half-edited masked key is not a real key; don't send it to Google.
+            if (strpos($api_key, '*') !== false) {
+                wp_send_json_error(['message' => __('Please paste the full API key.', 'codepros-autocomplete-address-for-woocommerce')]);
+            }
+        }
 
         if ($api_key === '') {
             wp_send_json_error(['message' => __('Please enter an API key to verify.', 'codepros-autocomplete-address-for-woocommerce')]);
@@ -670,29 +704,37 @@ JS;
 
         $check = self::check_key($api_key);
 
-        $maps_js_note = __(
-            'Note: Cannot confirm the separate "Maps JavaScript API" restriction — if checkout still shows an ApiTargetBlockedMapError, add "Maps JavaScript API" to this key\'s allowed APIs in Google Cloud Console → Credentials.',
-            'codepros-autocomplete-address-for-woocommerce'
-        );
-
         if ($check['result'] === self::RESULT_PASS && $check['api'] === 'new') {
             wp_send_json_success([
-                'message' => __('This API key works with Places API (New).', 'codepros-autocomplete-address-for-woocommerce') . ' ' . $maps_js_note,
+                'message' => __(
+                    'This API key works with Places API (New). Also make sure Maps JavaScript API is allowed for this key — we can\'t check that from here.',
+                    'codepros-autocomplete-address-for-woocommerce'
+                ),
             ]);
         }
 
         if ($check['result'] === self::RESULT_PASS) {
             wp_send_json_success([
                 'message' => __(
-                    'This API key works with the legacy Places API only. Checkout autocomplete will keep working, but we recommend enabling Places API (New) for this key\'s project in Google Cloud Console (and adding it to the key\'s allowed APIs if the key has API restrictions).',
+                    'This key works, but only with the legacy Places API. Google is phasing it out — please enable Places API (New) for this key. Also make sure Maps JavaScript API is allowed for this key.',
                     'codepros-autocomplete-address-for-woocommerce'
-                ) . ' ' . $maps_js_note,
+                ),
             ]);
         }
 
         if ($check['result'] === self::RESULT_INCONCLUSIVE) {
             wp_send_json_error([
                 'message' => __('Could not get a clear answer from Google (connection problem or temporary Google error). Please try again in a few minutes.', 'codepros-autocomplete-address-for-woocommerce'),
+            ]);
+        }
+
+        if ($check['permission'] && $check['message'] !== '') {
+            wp_send_json_error([
+                'message' => sprintf(
+                    /* translators: %s: error message returned by Google */
+                    __('Google rejected this API key: %s Make sure Places API (New) and Maps JavaScript API are enabled for this key\'s project and that billing is active.', 'codepros-autocomplete-address-for-woocommerce'),
+                    $check['message']
+                ),
             ]);
         }
 
