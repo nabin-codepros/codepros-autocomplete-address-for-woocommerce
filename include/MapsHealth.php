@@ -40,7 +40,7 @@ class MapsHealth
      *
      * The report endpoint is reachable unauthenticated (checkout customers are
      * usually logged out), so a beacon is never trusted on its own to raise
-     * the failure flag — it only triggers a genuine query_google() check (see
+     * the failure flag — it only triggers a genuine check_key() check (see
      * handle_report()). This throttle bounds how often an anonymous visitor
      * can cause that outbound call, independent of its outcome. The notice is
      * cosmetic, so a flag that is stale by up to this window is perfectly fine.
@@ -60,13 +60,26 @@ class MapsHealth
     const ACTION_GROUP = 'cpai';
 
     /**
-     * Endpoint used to proactively verify the configured API key.
+     * Places API (New) endpoint, tested first.
+     *
+     * New Google Cloud projects can only enable Places API (New), so this is
+     * what most new keys work with. Field masks are optional for this
+     * endpoint, so none is sent.
+     */
+    const PLACES_NEW_URL = 'https://places.googleapis.com/v1/places:autocomplete';
+
+    /**
+     * Legacy Places API endpoint, tested only when Places API (New) did not
+     * pass. Older keys often only have the legacy API enabled, and checkout
+     * falls back to the legacy widget for them, so they still count as
+     * working.
      *
      * This is a genuine REST call, so an invalid/expired/deleted-project key,
      * disabled billing, or a referer restriction all come back synchronously
      * as REQUEST_DENIED with a usable error_message.
      *
-     * Known gap: this only proves the key works for the Places API bucket.
+     * Known gap (both endpoints): this only proves the key works for the
+     * Places API bucket.
      * The checkout widget's `maps/api/js?libraries=places` script additionally
      * requires the key's API restrictions (if any) to allow "Maps JavaScript
      * API" — a separate entry in Google Cloud Console. That check cannot be
@@ -78,7 +91,17 @@ class MapsHealth
      * So a passing result here can still be followed by that error at
      * checkout — see the reminder appended in handle_verify_key().
      */
-    const HEALTH_CHECK_URL = 'https://maps.googleapis.com/maps/api/place/autocomplete/json';
+    const PLACES_LEGACY_URL = 'https://maps.googleapis.com/maps/api/place/autocomplete/json';
+
+    /**
+     * Outcomes of a single endpoint check, and of the combined key check.
+     *
+     * RESULT_INCONCLUSIVE covers network errors, 5xx responses and anything
+     * that is not a clear verdict on the key; it never changes the flag.
+     */
+    const RESULT_PASS         = 'pass';
+    const RESULT_REJECT       = 'reject';
+    const RESULT_INCONCLUSIVE = 'inconclusive';
 
     /**
      * Constructor.
@@ -153,7 +176,7 @@ JS;
      * boundary. A report is therefore never trusted on its own to raise the
      * failure flag (which would let anyone disable checkout autocomplete
      * site-wide with a single forged request); it only triggers a genuine
-     * query_google() verification of the actual configured key, and the flag
+     * check_key() verification of the actual configured key, and the flag
      * follows that server-side verdict instead of the client's claim.
      *
      * @return void
@@ -312,8 +335,8 @@ JS;
             </p>
             <ul class="cpai-maps-notice-list">
                 <li><?php esc_html_e('Billing is disabled, or the linked billing account is no longer valid.', 'codepros-autocomplete-address-for-woocommerce'); ?></li>
-                <li><?php esc_html_e('The Maps JavaScript API and/or Places API is not enabled for the project.', 'codepros-autocomplete-address-for-woocommerce'); ?></li>
-                <li><?php esc_html_e('The key\'s "API restrictions" list does not include "Maps JavaScript API" — this is separate from Places API and must be added on its own (causes an ApiTargetBlockedMapError).', 'codepros-autocomplete-address-for-woocommerce'); ?></li>
+                <li><?php esc_html_e('The Maps JavaScript API and/or Places API (New) is not enabled for the project.', 'codepros-autocomplete-address-for-woocommerce'); ?></li>
+                <li><?php esc_html_e('The key\'s "API restrictions" list does not include "Maps JavaScript API" — this is separate from Places API (New) and must be added on its own (causes an ApiTargetBlockedMapError).', 'codepros-autocomplete-address-for-woocommerce'); ?></li>
                 <li><?php esc_html_e('The API key is invalid, was regenerated, or has usage restrictions blocking this site.', 'codepros-autocomplete-address-for-woocommerce'); ?></li>
             </ul>
             <p>
@@ -367,31 +390,193 @@ JS;
     }
 
     /**
-     * Query the Places Autocomplete endpoint with the same Referer a checkout
-     * page would send, so a key restricted to this site's HTTP referrer (a
-     * common, Google-recommended restriction) is not mistaken for a broken
-     * one.
+     * Test the key against Places API (New), then — only if that did not
+     * pass — against the legacy Places API.
      *
-     * Shared by the daily background check and the admin "Verify" button so
-     * both judge a key the same way.
+     * Both requests send the same Referer a checkout page would send, so a
+     * key restricted to this site's HTTP referrer (a common,
+     * Google-recommended restriction) is not mistaken for a broken one.
+     *
+     * The key passes if either API accepts it. It is only rejected when both
+     * genuinely reject it; any other combination is inconclusive.
+     *
+     * Shared by the weekly background check, the reactive frontend report and
+     * the admin "Verify" button so all three judge a key the same way.
      *
      * @param  string $api_key Key to test.
-     * @return array|\WP_Error Raw wp_remote_get() response, or a WP_Error.
+     * @return array{result: string, api: string, message: string, permission: bool}
+     *         `api` is 'new' or 'legacy' when the key passes, '' otherwise.
+     *         `message` is Google's error message on reject, if any.
+     *         `permission` is true on reject when the Places API (New) error
+     *         was a permission error (HTTP 403 or "does not have permission").
      */
-    private static function query_google(string $api_key)
+    private static function check_key(string $api_key): array
+    {
+        $new = self::check_places_new($api_key);
+
+        if ($new['result'] === self::RESULT_PASS) {
+            return ['result' => self::RESULT_PASS, 'api' => 'new', 'message' => '', 'permission' => false];
+        }
+
+        $legacy = self::check_places_legacy($api_key);
+
+        if ($legacy['result'] === self::RESULT_PASS) {
+            return ['result' => self::RESULT_PASS, 'api' => 'legacy', 'message' => '', 'permission' => false];
+        }
+
+        if ($new['result'] === self::RESULT_REJECT && $legacy['result'] === self::RESULT_REJECT) {
+            return [
+                'result'     => self::RESULT_REJECT,
+                'api'        => '',
+                'message'    => $new['message'] !== '' ? $new['message'] : $legacy['message'],
+                'permission' => $new['code'] === 403 || stripos($new['message'], 'does not have permission') !== false,
+            ];
+        }
+
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            error_log(sprintf(
+                'CPAI Maps Health Check inconclusive. Places API (New): %s (%s). Legacy Places API: %s (%s).',
+                $new['result'],
+                $new['message'],
+                $legacy['result'],
+                $legacy['message']
+            ));
+        }
+
+        return ['result' => self::RESULT_INCONCLUSIVE, 'api' => '', 'message' => '', 'permission' => false];
+    }
+
+    /**
+     * Places API (New): POST places:autocomplete.
+     *
+     * - 200                        → pass.
+     * - 401 / 403                  → reject (key invalid, API not enabled,
+     *                                key blocked for this API or referrer,
+     *                                billing disabled).
+     * - 400 that names the API key → reject (e.g. reason API_KEY_INVALID).
+     * - Any other 400              → inconclusive, so a bug in our own
+     *                                request can never disable the plugin.
+     * - 429, 5xx, network error,
+     *   anything else              → inconclusive.
+     *
+     * @param  string $api_key Key to test.
+     * @return array{result: string, message: string, code: int}
+     *         `code` is the HTTP status, or 0 on a network error.
+     */
+    private static function check_places_new(string $api_key): array
+    {
+        $response = wp_remote_post(self::PLACES_NEW_URL, [
+            'timeout' => 15,
+            'headers' => [
+                'Content-Type'   => 'application/json',
+                'X-Goog-Api-Key' => $api_key,
+                'Referer'        => home_url('/'),
+            ],
+            'body'    => wp_json_encode(['input' => 'Sydney']),
+        ]);
+
+        if (is_wp_error($response)) {
+            return ['result' => self::RESULT_INCONCLUSIVE, 'message' => $response->get_error_message(), 'code' => 0];
+        }
+
+        $code    = (int) wp_remote_retrieve_response_code($response);
+        $data    = json_decode(wp_remote_retrieve_body($response), true);
+        $error   = (is_array($data) && isset($data['error']) && is_array($data['error'])) ? $data['error'] : [];
+        $message = isset($error['message']) ? sanitize_text_field((string) $error['message']) : '';
+
+        if ($code === 200) {
+            return ['result' => self::RESULT_PASS, 'message' => '', 'code' => $code];
+        }
+
+        if ($code === 401 || $code === 403) {
+            return ['result' => self::RESULT_REJECT, 'message' => $message, 'code' => $code];
+        }
+
+        if ($code === 400 && self::is_invalid_key_error($error, $message)) {
+            return ['result' => self::RESULT_REJECT, 'message' => $message, 'code' => $code];
+        }
+
+        return [
+            'result'  => self::RESULT_INCONCLUSIVE,
+            'message' => $message !== '' ? $message : sprintf('HTTP %d', $code),
+            'code'    => $code,
+        ];
+    }
+
+    /**
+     * Whether a Places API (New) 400 error is about the API key itself.
+     *
+     * Google's REST errors carry an ErrorInfo entry in `details` with a
+     * machine-readable `reason`; the message is checked as well in case the
+     * reason is missing.
+     *
+     * @param  array  $error   Decoded `error` object from the response body.
+     * @param  string $message Sanitized error message.
+     * @return bool
+     */
+    private static function is_invalid_key_error(array $error, string $message): bool
+    {
+        $details = (isset($error['details']) && is_array($error['details'])) ? $error['details'] : [];
+
+        foreach ($details as $detail) {
+            if (is_array($detail) && ($detail['reason'] ?? '') === 'API_KEY_INVALID') {
+                return true;
+            }
+        }
+
+        return stripos($message, 'API key') !== false;
+    }
+
+    /**
+     * Legacy Places API: GET place/autocomplete/json.
+     *
+     * - OK / ZERO_RESULTS          → pass.
+     * - UNKNOWN_ERROR, HTTP 5xx,
+     *   network error, no status   → inconclusive.
+     * - Any other status (e.g. REQUEST_DENIED, INVALID_REQUEST,
+     *   OVER_QUERY_LIMIT, which Google also returns when billing is
+     *   disabled)                  → reject.
+     *
+     * @param  string $api_key Key to test.
+     * @return array{result: string, message: string}
+     */
+    private static function check_places_legacy(string $api_key): array
     {
         $url = add_query_arg(
             [
                 'input' => 'Sydney',
                 'key'   => $api_key,
             ],
-            self::HEALTH_CHECK_URL
+            self::PLACES_LEGACY_URL
         );
 
-        return wp_remote_get($url, [
+        $response = wp_remote_get($url, [
             'timeout' => 15,
             'headers' => ['Referer' => home_url('/')],
         ]);
+
+        if (is_wp_error($response)) {
+            return ['result' => self::RESULT_INCONCLUSIVE, 'message' => $response->get_error_message()];
+        }
+
+        $code = (int) wp_remote_retrieve_response_code($response);
+        if ($code >= 500) {
+            return ['result' => self::RESULT_INCONCLUSIVE, 'message' => sprintf('HTTP %d', $code)];
+        }
+
+        $data    = json_decode(wp_remote_retrieve_body($response), true);
+        $status  = is_array($data) ? (string) ($data['status'] ?? '') : '';
+        $message = (is_array($data) && !empty($data['error_message'])) ? sanitize_text_field((string) $data['error_message']) : '';
+
+        if (in_array($status, ['OK', 'ZERO_RESULTS'], true)) {
+            return ['result' => self::RESULT_PASS, 'message' => ''];
+        }
+
+        if ($status === '' || $status === 'UNKNOWN_ERROR') {
+            return ['result' => self::RESULT_INCONCLUSIVE, 'message' => $message !== '' ? $message : $status];
+        }
+
+        return ['result' => self::RESULT_REJECT, 'message' => $message !== '' ? $message : $status];
     }
 
     /**
@@ -415,46 +600,30 @@ JS;
      * Query Google for the given key's status and update the failure flag to
      * match the verdict.
      *
-     * Shared by the daily background check and the reactive frontend report
+     * Shared by the weekly background check and the reactive frontend report
      * (see handle_report()), so the failure flag is always raised or cleared
-     * from a genuine server-side result — a REQUEST_DENIED / INVALID_REQUEST
-     * verdict raises it, a passing check clears it (so a fixed key stops
-     * alerting without waiting on customer traffic), and a network error is
-     * ignored entirely, leaving the flag exactly as it was rather than risk
-     * a false alarm — or a false all-clear — from a transient outage.
+     * from a genuine server-side result — both APIs rejecting the key raises
+     * it, either API accepting it clears it (so a fixed key stops alerting
+     * without waiting on customer traffic), and an inconclusive result
+     * (network error, 5xx, unclear 400) is ignored entirely, leaving the flag
+     * exactly as it was rather than risk a false alarm — or a false
+     * all-clear — from a transient outage.
      *
      * @param  string $api_key Key to test.
      * @return void
      */
     private static function verify_and_apply(string $api_key): void
     {
-        $response = self::query_google($api_key);
+        $check = self::check_key($api_key);
 
-        if (is_wp_error($response)) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                error_log('CPAI Maps Health Check Error: ' . $response->get_error_message());
-            }
-            return;
-        }
-
-        $data   = json_decode(wp_remote_retrieve_body($response), true);
-        $status = is_array($data) ? ($data['status'] ?? '') : '';
-
-        if ($status === '') {
-            // Unparseable/empty response — treat like a transient error, not a verdict.
-            return;
-        }
-
-        // OK / ZERO_RESULTS both confirm the key, billing, and API are all
-        // working; only the search term differs. Anything else (e.g.
-        // REQUEST_DENIED) means Google is rejecting requests the same way it
-        // would at checkout.
-        if (in_array($status, ['OK', 'ZERO_RESULTS'], true)) {
+        if ($check['result'] === self::RESULT_PASS) {
             delete_option(self::FLAG_OPTION);
             return;
         }
 
-        update_option(self::FLAG_OPTION, time(), false);
+        if ($check['result'] === self::RESULT_REJECT) {
+            update_option(self::FLAG_OPTION, time(), false);
+        }
     }
 
     /**
@@ -471,12 +640,28 @@ JS;
      */
     private static function cap_for_verify_request(): string
     {
+        return self::verify_request_scope() === Settings::SCOPE_NETWORK
+            ? 'manage_network_options'
+            : 'manage_woocommerce';
+    }
+
+    /**
+     * Scope of the current "Verify" request: Settings::SCOPE_NETWORK on the
+     * Network Admin page of a multisite install, Settings::SCOPE_SITE
+     * otherwise.
+     *
+     * @since 1.2.5
+     *
+     * @return string
+     */
+    private static function verify_request_scope(): string
+    {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by caller.
         $requested = isset($_POST['scope']) ? sanitize_key(wp_unslash($_POST['scope'])) : Settings::SCOPE_SITE;
 
         return ($requested === Settings::SCOPE_NETWORK && is_multisite())
-            ? 'manage_network_options'
-            : 'manage_woocommerce';
+            ? Settings::SCOPE_NETWORK
+            : Settings::SCOPE_SITE;
     }
 
     /**
@@ -484,9 +669,13 @@ JS;
      *
      * Tests the key currently typed into the field — not necessarily the
      * saved option — so an admin can confirm a new key works before hitting
-     * "Save changes". Judges the key with the same request the daily check
-     * and the reactive frontend detector use, so the verdict shown here
-     * matches what customers would actually experience at checkout.
+     * "Save changes". The field shows the saved key masked; while it is
+     * untouched the script sends `use_saved` instead of the masked text, and
+     * the saved key for the request's scope is tested here on the server.
+     *
+     * Judges the key with the same request the daily check and the reactive
+     * frontend detector use, so the verdict shown here matches what customers
+     * would actually experience at checkout.
      *
      * @return void
      */
@@ -498,39 +687,64 @@ JS;
             wp_send_json_error(['message' => __('Unauthorized.', 'codepros-autocomplete-address-for-woocommerce')]);
         }
 
-        $api_key = isset($_POST['api_key']) ? sanitize_text_field(wp_unslash($_POST['api_key'])) : '';
+        if (!empty($_POST['use_saved'])) {
+            $api_key = (string) Settings::get_scoped('cpai_autocomplete_api_key', self::verify_request_scope(), '');
+        } else {
+            $api_key = isset($_POST['api_key']) ? sanitize_text_field(wp_unslash($_POST['api_key'])) : '';
+
+            // A half-edited masked key is not a real key; don't send it to Google.
+            if (strpos($api_key, '*') !== false) {
+                wp_send_json_error(['message' => __('Please paste the full API key.', 'codepros-autocomplete-address-for-woocommerce')]);
+            }
+        }
 
         if ($api_key === '') {
             wp_send_json_error(['message' => __('Please enter an API key to verify.', 'codepros-autocomplete-address-for-woocommerce')]);
         }
 
-        $response = self::query_google($api_key);
+        $check = self::check_key($api_key);
 
-        if (is_wp_error($response)) {
-            wp_send_json_error(['message' => __('Could not connect to Google. Please check your internet connection and try again.', 'codepros-autocomplete-address-for-woocommerce')]);
-        }
-
-        $data   = json_decode(wp_remote_retrieve_body($response), true);
-        $status = is_array($data) ? ($data['status'] ?? '') : '';
-
-        if (in_array($status, ['OK', 'ZERO_RESULTS'], true)) {
+        if ($check['result'] === self::RESULT_PASS && $check['api'] === 'new') {
             wp_send_json_success([
                 'message' => __(
-                    'This API key works for place lookups (Places API). Note: Cannot confirm the separate "Maps JavaScript API" restriction — if checkout still shows an ApiTargetBlockedMapError, add "Maps JavaScript API" to this key\'s allowed APIs in Google Cloud Console → Credentials.',
+                    'This API key works with Places API (New). Also make sure Maps JavaScript API is allowed for this key — we can\'t check that from here.',
                     'codepros-autocomplete-address-for-woocommerce'
                 ),
             ]);
         }
 
-        $error_message = (is_array($data) && !empty($data['error_message'])) ? sanitize_text_field($data['error_message']) : '';
+        if ($check['result'] === self::RESULT_PASS) {
+            wp_send_json_success([
+                'message' => __(
+                    'This key works, but only with the legacy Places API. Google is phasing it out — please enable Places API (New) for this key. Also make sure Maps JavaScript API is allowed for this key.',
+                    'codepros-autocomplete-address-for-woocommerce'
+                ),
+            ]);
+        }
 
-        $message = $error_message !== ''
+        if ($check['result'] === self::RESULT_INCONCLUSIVE) {
+            wp_send_json_error([
+                'message' => __('Could not get a clear answer from Google (connection problem or temporary Google error). Please try again in a few minutes.', 'codepros-autocomplete-address-for-woocommerce'),
+            ]);
+        }
+
+        if ($check['permission'] && $check['message'] !== '') {
+            wp_send_json_error([
+                'message' => sprintf(
+                    /* translators: %s: error message returned by Google */
+                    __('Google rejected this API key: %s Make sure Places API (New) and Maps JavaScript API are enabled for this key\'s project and that billing is active.', 'codepros-autocomplete-address-for-woocommerce'),
+                    $check['message']
+                ),
+            ]);
+        }
+
+        $message = $check['message'] !== ''
             ? sprintf(
                 /* translators: %s: error message returned by Google */
                 __('Google rejected this API key: %s', 'codepros-autocomplete-address-for-woocommerce'),
-                $error_message
+                $check['message']
             )
-            : __('Google rejected this API key. Double-check that it is correct and that billing and the Places API are enabled for it.', 'codepros-autocomplete-address-for-woocommerce');
+            : __('Google rejected this API key. Double-check that it is correct and that billing and Places API (New) are enabled for it.', 'codepros-autocomplete-address-for-woocommerce');
 
         wp_send_json_error(['message' => $message]);
     }

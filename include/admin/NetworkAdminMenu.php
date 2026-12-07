@@ -154,6 +154,10 @@ class NetworkAdminMenu
      * manually (nonce + capability) and the user is redirected back with an
      * "updated" flag. The license is managed separately via AJAX.
      *
+     * The field shows the masked key (see render_page()): the unchanged masked
+     * value keeps the saved key, and a half-edited mask is refused with an
+     * error instead of being saved.
+     *
      * @return void
      */
     public function save(): void
@@ -164,11 +168,25 @@ class NetworkAdminMenu
 
         check_admin_referer(self::NONCE_ACTION);
 
-        $api_key = isset($_POST['cpai_autocomplete_api_key'])
+        $submitted = isset($_POST['cpai_autocomplete_api_key'])
             ? sanitize_text_field(wp_unslash($_POST['cpai_autocomplete_api_key']))
             : '';
+        $saved     = (string) Settings::get_scoped('cpai_autocomplete_api_key', Settings::SCOPE_NETWORK, '');
+        $decision  = Settings::resolve_submitted_api_key($submitted, $saved);
 
-        Settings::update_scoped('cpai_autocomplete_api_key', $api_key, Settings::SCOPE_NETWORK);
+        if ($decision['action'] === Settings::API_KEY_INVALID) {
+            wp_safe_redirect(add_query_arg(
+                ['page' => self::MENU_SLUG, 'cpai_key_error' => 'masked'],
+                network_admin_url('settings.php')
+            ));
+            exit;
+        }
+
+        if ($decision['action'] === Settings::API_KEY_SAVE) {
+            // update_site_option() fires its hook only when the value changes,
+            // which clears the key-rejected flag on inheriting subsites.
+            Settings::update_scoped('cpai_autocomplete_api_key', $decision['value'], Settings::SCOPE_NETWORK);
+        }
 
         wp_safe_redirect(add_query_arg(
             ['page' => self::MENU_SLUG, 'updated' => 'true'],
@@ -188,9 +206,11 @@ class NetworkAdminMenu
             return;
         }
 
-        $api_key = (string) Settings::get_scoped('cpai_autocomplete_api_key', Settings::SCOPE_NETWORK, '');
+        $masked_key = Settings::mask_api_key((string) Settings::get_scoped('cpai_autocomplete_api_key', Settings::SCOPE_NETWORK, ''));
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $updated = isset($_GET['updated']) && $_GET['updated'] === 'true';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $key_error = isset($_GET['cpai_key_error']) && $_GET['cpai_key_error'] === 'masked';
         ?>
         <div class="wrap">
             <h1><?php esc_html_e('Autocomplete Address — Network Settings', 'codepros-autocomplete-address-for-woocommerce'); ?></h1>
@@ -198,6 +218,12 @@ class NetworkAdminMenu
             <?php if ($updated) : ?>
                 <div class="notice notice-success is-dismissible">
                     <p><?php esc_html_e('Network settings saved.', 'codepros-autocomplete-address-for-woocommerce'); ?></p>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($key_error) : ?>
+                <div class="notice notice-error is-dismissible">
+                    <p><?php esc_html_e('Please paste the full API key.', 'codepros-autocomplete-address-for-woocommerce'); ?></p>
                 </div>
             <?php endif; ?>
 
@@ -216,7 +242,9 @@ class NetworkAdminMenu
                                     type="text"
                                     id="cpai_autocomplete_api_key"
                                     name="cpai_autocomplete_api_key"
-                                    value="<?php echo esc_attr($api_key); ?>"
+                                    value="<?php echo esc_attr($masked_key); ?>"
+                                    data-cpai-masked="<?php echo esc_attr($masked_key); ?>"
+                                    autocomplete="off"
                                     class="cpai-field-wide"
                                     placeholder="<?php esc_attr_e('Enter your Google Places API key', 'codepros-autocomplete-address-for-woocommerce'); ?>"
                                 />

@@ -86,8 +86,8 @@ include/LicenseManager.php – Validates Pro license keys against the CodePros L
 
 1. Obtain a Google Places API key from the [Google Cloud Console](https://console.cloud.google.com/)
   - Create or select a project
-  - Enable the Places API (New)
-  - Create an API key, and optionally restrict it to your domain
+  - Enable the **Maps JavaScript API** and **Places API (New)**
+  - Create an API key, and optionally restrict it to your domain. If you set API restrictions on the key, allow both Maps JavaScript API and Places API (New).
 2. Navigate to WooCommerce > Settings > Autocomplete Address
 3. Enter your Google Places API key
 4. Enable autocomplete for billing (free). Shipping autocomplete unlocks with a Pro license.
@@ -102,7 +102,10 @@ Billing-address autocomplete is free forever — no trial, no account. Shipping-
 No. The plugin provides address *autocomplete* using Google Places suggestions and auto-fills the city, postcode, and state when a customer selects a suggestion. It does not validate, verify, or correct addresses after entry.
 
 = Do I need a Google API key? =
-Yes. You need a valid Google Places API key, available free from the [Google Cloud Console](https://console.cloud.google.com/). Enable the Places API (New) for your project. This applies to both the free and Pro features.
+Yes. You need a valid Google Places API key, available free from the [Google Cloud Console](https://console.cloud.google.com/). Enable the Maps JavaScript API and Places API (New) for your project. This applies to both the free and Pro features.
+
+= I have an older API key that only has the legacy Places API enabled. Will it still work? =
+Yes. The plugin uses Places API (New) when your key supports it, and automatically falls back to the legacy Places API when it doesn't, so existing keys keep working with no changes. The "Verify" button next to the API key field tells you which API your key works with. We recommend enabling Places API (New) for your project when you can, since new Google Cloud projects can only enable the new API.
 
 = Does it work with the WooCommerce block checkout? =
 Yes. The plugin fully supports the WooCommerce Blocks (Gutenberg) checkout as well as the classic checkout, and detects which one your store uses automatically.

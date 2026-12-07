@@ -74,7 +74,51 @@ class AdminMenu
         // overwritten via the standard WooCommerce settings form submit.
         unset($settings['cpai_license_key'], $settings['cpai_license_section_title'], $settings['cpai_license_section_end']);
 
+        // The API key field shows a masked value, so it is saved separately
+        // (see save_api_key()) instead of by WooCommerce's bulk save.
+        unset($settings['cpai_autocomplete_api_key']);
+
         woocommerce_update_options($settings);
+
+        $this->save_api_key();
+    }
+
+    /**
+     * Save the Google API key field from the settings form.
+     *
+     * The field is rendered with the masked key (Settings::mask_api_key()).
+     * Submitting that masked value unchanged keeps the saved key, and does
+     * not call update_option(), so the key-rejected flag is not cleared.
+     * A half-edited mask is refused with an error. Anything else, including
+     * an empty field, is saved as before.
+     *
+     * @since 1.2.5
+     *
+     * @return void
+     */
+    private function save_api_key(): void
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WC_Admin_Settings::save() checks the woocommerce-settings nonce before this action runs.
+        if (!isset($_POST['cpai_autocomplete_api_key'])) {
+            return;
+        }
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- see above.
+        $submitted = sanitize_text_field(wp_unslash($_POST['cpai_autocomplete_api_key']));
+        $saved     = (string) get_option('cpai_autocomplete_api_key', '');
+        $decision  = Settings::resolve_submitted_api_key($submitted, $saved);
+
+        if ($decision['action'] === Settings::API_KEY_INVALID) {
+            \WC_Admin_Settings::add_error(__('Please paste the full API key.', 'codepros-autocomplete-address-for-woocommerce'));
+            return;
+        }
+
+        if ($decision['action'] === Settings::API_KEY_SAVE) {
+            // update_option() fires update_option_cpai_autocomplete_api_key
+            // only when the value changes, which clears the key-rejected flag
+            // (see MapsHealth::__construct()).
+            update_option('cpai_autocomplete_api_key', $decision['value']);
+        }
     }
 
     /**
@@ -289,18 +333,18 @@ class AdminMenu
      * Render the Google API key field with an inline "Verify" button.
      * Hooked to woocommerce_admin_field_cpai_api_key_field.
      *
-     * The button tests whatever is currently typed into the field via AJAX
-     * (see MapsHealth::handle_verify_key()), so an admin can confirm a key
-     * works before saving. Saving itself is untouched — the input keeps the
-     * same name/id, so WooCommerce's default field-saving logic in
-     * update_settings() still persists it like any other text field.
+     * The field shows the saved key masked (Settings::mask_api_key()); the
+     * full key is never printed. The masked value is also kept in
+     * data-cpai-masked so the Verify script can tell an untouched field
+     * apart and verify the saved key on the server instead (see
+     * MapsHealth::handle_verify_key()). Saving is handled by save_api_key().
      *
      * @param  array $value Field config array from get_settings().
      * @return void
      */
     public function render_api_key_field(array $value): void
     {
-        $option_value = \WC_Admin_Settings::get_option($value['id'], $value['default'] ?? '');
+        $masked_value = Settings::mask_api_key((string) \WC_Admin_Settings::get_option($value['id'], ''));
         $description  = \WC_Admin_Settings::get_field_description($value);
 ?>
         <tr valign="top">
@@ -314,7 +358,8 @@ class AdminMenu
             <td class="forminp">
                 <span class="cpai-api-key-control">
                     <input name="<?php echo esc_attr($value['id']); ?>" id="<?php echo esc_attr($value['id']); ?>" type="text"
-                        value="<?php echo esc_attr($option_value); ?>" class="<?php echo esc_attr($value['class'] ?? ''); ?>" />
+                        value="<?php echo esc_attr($masked_value); ?>" data-cpai-masked="<?php echo esc_attr($masked_value); ?>"
+                        autocomplete="off" class="<?php echo esc_attr($value['class'] ?? ''); ?>" />
                     <button type="button" id="cpai-verify-api-key-btn" class="button">
                         <?php esc_html_e('Verify', 'codepros-autocomplete-address-for-woocommerce'); ?>
                     </button>

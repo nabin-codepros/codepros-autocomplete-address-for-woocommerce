@@ -16,6 +16,11 @@ window.cpaiGoogleMapsInit = function () {
         return;
     }
 
+    // Shared autocomplete logic (cpai-places-core.js).
+    if (typeof window.CPAI_Places === 'undefined') {
+        return;
+    }
+
     // Make sure we really are on a blocks checkout page.
     // PHP should guarantee this, but double-check at runtime.
     var blockWrapper =
@@ -34,23 +39,13 @@ window.cpaiGoogleMapsInit = function () {
     var DEBOUNCE_MS   = 150;
     var debounceTimer = null;
 
-    // Holds the live Autocomplete instance for each type so we can update
-    // country restrictions without destroying and re-creating the widget.
+    // Holds the live autocomplete controller for each type so we can update
+    // country restrictions without destroying and re-creating it.
     var autocompleteInstances = {};
 
     /* ------------------------------------------------------------------ */
     /*  Helpers                                                             */
     /* ------------------------------------------------------------------ */
-    function getComponent(place, type) {
-        var comps = place.address_components || [];
-        for (var i = 0; i < comps.length; i++) {
-            if (comps[i].types.indexOf(type) !== -1) {
-                return comps[i].short_name;
-            }
-        }
-        return '';
-    }
-
     function getFieldEl(type, field) {
         return (
             document.getElementById(type + '-' + field) ||
@@ -127,51 +122,45 @@ window.cpaiGoogleMapsInit = function () {
         // Already bound — just update the country restriction.
         if (inputEl.dataset.cpaiInit === '1') {
             if (autocompleteInstances[type]) {
-                autocompleteInstances[type].setComponentRestrictions(
-                    country && country.length > 0 ? { country: country } : null
-                );
+                autocompleteInstances[type].setCountries(country);
             }
             return;
         }
 
         inputEl.dataset.cpaiInit = '1';
 
-        var options = {
-            fields: ['address_components', 'geometry', 'formatted_address'],
-            types:  ['address'],
-        };
-        if (country && country.length > 0) {
-            options.componentRestrictions = { country: country };
-        }
-
-        var ac = new google.maps.places.Autocomplete(inputEl, options);
-        autocompleteInstances[type] = ac;
-
-        ac.addListener('place_changed', function () {
-            var place = ac.getPlace();
-            if (!place.address_components) return;
-
-            // Extract address parts
-            var city     = getComponent(place, 'locality') || getComponent(place, 'administrative_area_level_2');
-            var state    = getComponent(place, 'administrative_area_level_1');
-            var postcode = getComponent(place, 'postal_code');
-            var addr1Value = (getComponent(place, 'street_number') + ' ' + getComponent(place, 'route')).trim();
-
-            // ---- Strategy 1: wp.data store --------------------------------
-            var storeAddress = {};
-            if (addr1Value) storeAddress.address_1 = addr1Value;
-            if (city)       storeAddress.city      = city;
-            if (postcode)   storeAddress.postcode  = postcode;
-            if (state)      storeAddress.state     = state;
-
-            updateViaStore(type, storeAddress);
-
-            // ---- Strategy 2: native React events (fallback + always run) --
-            setReactValue(inputEl, addr1Value, true);
-            setReactValue(getFieldEl(type, 'city'),     city);
-            setReactValue(getFieldEl(type, 'postcode'), postcode);
-            setReactValue(getFieldEl(type, 'state'),    state);
+        autocompleteInstances[type] = window.CPAI_Places.attach(inputEl, {
+            countries: country,
+            onSelect:  function (address) {
+                fillFields(inputEl, type, address);
+            },
         });
+    }
+
+    /**
+     * Fill the checkout fields from a selected address
+     * ({ address_1, city, state, postcode }, short names).
+     */
+    function fillFields(inputEl, type, address) {
+        var city       = address.city;
+        var state      = address.state;
+        var postcode   = address.postcode;
+        var addr1Value = address.address_1;
+
+        // ---- Strategy 1: wp.data store --------------------------------
+        var storeAddress = {};
+        if (addr1Value) storeAddress.address_1 = addr1Value;
+        if (city)       storeAddress.city      = city;
+        if (postcode)   storeAddress.postcode  = postcode;
+        if (state)      storeAddress.state     = state;
+
+        updateViaStore(type, storeAddress);
+
+        // ---- Strategy 2: native React events (fallback + always run) --
+        setReactValue(inputEl, addr1Value, true);
+        setReactValue(getFieldEl(type, 'city'),     city);
+        setReactValue(getFieldEl(type, 'postcode'), postcode);
+        setReactValue(getFieldEl(type, 'state'),    state);
     }
 
     /**
@@ -184,16 +173,15 @@ window.cpaiGoogleMapsInit = function () {
     function bindCountryChange(type) {
         var countryEl = getFieldEl(type, 'country');
         if (!countryEl) return;
+        if (countryEl.dataset.cpaiCountryInit === '1') return;
         countryEl.dataset.cpaiCountryInit = '1';
        
         countryEl.addEventListener('change', function () {
             var newCountry = countryEl.value;
             var restriction = newCountry ? [newCountry] : cfg.specific_allowed_countries;
             if (autocompleteInstances[type]) {
-                // Update restriction on the existing Autocomplete instance.
-                autocompleteInstances[type].setComponentRestrictions(
-                    restriction && restriction.length > 0 ? { country: restriction } : null
-                );
+                // Update restriction on the existing autocomplete controller.
+                autocompleteInstances[type].setCountries(restriction);
             } else {
                 // Autocomplete not yet bound — attempt to bind now with the new country.
                 var addrEl = getFieldEl(type, 'address_1');
