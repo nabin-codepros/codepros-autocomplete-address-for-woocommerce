@@ -3,7 +3,7 @@ Contributors: codeprosai
 Tags:  woocommerce, address autocomplete, checkout, google places, autofill
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 1.2.4
+Stable tag: 1.2.5
 Requires PHP: 7.4
 WC requires at least: 5.0
 WC tested up to: 11.0.1
@@ -142,6 +142,15 @@ Yes. License keys are encrypted with authenticated AES-256-GCM before storage, s
 
 == Changelog ==
 
+= 1.2.5 =
+* New: Support for Google Places API (New) — API keys from new Google Cloud projects now work out of the box
+* Improved: Existing API keys that only have the legacy Places API enabled keep working automatically, no changes needed
+* Improved: The "Verify" button now checks Places API (New), then the legacy Places API, and tells you which one your key works with
+* Improved: The API key is now partially masked on the settings page
+* Improved: With Places API (New), address lookups request only the fields the checkout uses and start after 3 characters, reducing requests to Google
+* Fixed: Changing the country or ticking "Ship to a different address" on the classic checkout no longer adds a duplicate autocomplete to the address field
+* Fixed: Temporary connection or Google errors no longer switch off checkout autocomplete with a "key rejected" notice
+
 = 1.2.4 =
 * New: An optional, dismissible request to review the plugin on WordPress.org, shown on WooCommerce admin screens only after the plugin has been set up and active for at least 7 days
 
@@ -194,6 +203,9 @@ Fixed: Address fields now display more smoothly during checkout initialization.
 * Improved: React-controlled input support in block checkout via native setter descriptors and wp.data store updates
 
 == Upgrade Notice ==
+
+= 1.2.5 =
+Adds support for Google Places API (New). Existing API keys keep working.
 
 = 1.2 =
 Billing autocomplete is now free forever (no more trial). Shipping autocomplete becomes a Pro feature. Existing installs: billing keeps working with no license required.
